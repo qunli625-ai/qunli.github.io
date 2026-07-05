@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>房贷等额本息计算器｜支持浮动利率与可视化</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --line: #d9deea;
+      --primary: #2f6fed;
+      --primary-2: #7ba7ff;
+      --accent: #16a085;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 16px 40px rgba(24, 38, 72, .08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(47, 111, 237, .14), transparent 32%),
+        radial-gradient(circle at 90% 10%, rgba(22, 160, 133, .12), transparent 28%),
+        var(--bg);
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 34px 20px 16px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .hero-card {
+      background: rgba(255, 255, 255, .82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 28px;
+      padding: 30px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 4vw, 52px);
+      letter-spacing: -1.6px;
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    .hero-note {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(145deg, #172033, #28385f);
+      color: #fff;
+      border-radius: 28px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-note strong {
+      font-size: 18px;
+    }
+
+    .hero-note span {
+      color: rgba(255,255,255,.76);
+      line-height: 1.7;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px 44px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid rgba(216, 222, 235, .72);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel h2 {
+      margin: 0;
+      padding: 20px 22px 6px;
+      font-size: 18px;
+    }
+
+    .panel .hint {
+      padding: 0 22px 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .form {
+      padding: 0 22px 22px;
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 7px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 13px;
+      padding: 12px 12px;
+      font-size: 15px;
+      outline: none;
+      transition: border .15s, box-shadow .15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(47, 111, 237, .12);
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .rate-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+    }
+
+    .rate-table th, .rate-table td {
+      padding: 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .rate-table th {
+      color: var(--muted);
+      background: #f8faff;
+      font-weight: 700;
+    }
+
+    .rate-table tr:last-child td { border-bottom: 0; }
+    .rate-table input { padding: 9px 10px; border-radius: 10px; font-size: 14px; }
+    .rate-table button {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 0;
+      color: #fff;
+      background: var(--danger);
+      cursor: pointer;
+    }
+
+    .btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .primary { background: var(--primary); color: #fff; }
+    .secondary { background: #eef3ff; color: var(--primary); }
+    .ghost { background: #f3f5f9; color: #364052; }
+    .success { background: #e9fbf6; color: #08745f; }
+
+    .results {
+      display: grid;
+      gap: 18px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid rgba(216, 222, 235, .72);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-height: 112px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 9px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 20px;
+      line-height: 1.25;
+      letter-spacing: -.3px;
+    }
+
+    .metric small {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .chart-card {
+      padding: 18px;
+    }
+
+    .chart-card h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+    }
+
+    .chart-card p {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    svg {
+      width: 100%;
+      height: 280px;
+      display: block;
+      overflow: visible;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .table-panel {
+      padding: 18px;
+    }
+
+    .table-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .table-actions h3 { margin: 0; font-size: 16px; }
+    .table-actions div { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .table-wrap {
+      max-height: 460px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+    }
+
+    table.detail {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 840px;
+      background: #fff;
+    }
+
+    .detail th, .detail td {
+      border-bottom: 1px solid #edf0f6;
+      padding: 10px 11px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .detail th:first-child, .detail td:first-child,
+    .detail th:nth-child(2), .detail td:nth-child(2) {
+      text-align: left;
+    }
+
+    .detail th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f8faff;
+      color: #475467;
+      font-weight: 800;
+    }
+
+    .notice {
+      border-left: 4px solid var(--primary);
+      background: #f4f7ff;
+      color: #43516f;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      padding: 26px 0 8px;
+      font-size: 12px;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(23, 32, 51, .94);
+      color: #fff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: none;
+      z-index: 99;
+      box-shadow: 0 10px 24px rgba(0,0,0,.18);
+      max-width: 260px;
+    }
+
+    @media (max-width: 980px) {
+      .hero, .layout, .chart-grid { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      header, main { padding-left: 14px; padding-right: 14px; }
+      .hero-card, .hero-note { border-radius: 20px; padding: 20px; }
+      .cards { grid-template-columns: 1fr; }
+      .grid2, .btns { grid-template-columns: 1fr; }
+      svg { height: 240px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .controls, .btns, .table-actions button, .footer { display: none !important; }
+      .layout { grid-template-columns: 1fr; }
+      .panel, .metric { box-shadow: none; }
+      .table-wrap { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <section class="hero">
+      <div class="hero-card">
+        <h1>房贷等额本息计算器</h1>
+        <p class="subtitle">输入贷款金额、期限和年利率，即可计算每月还款。支持按月份设置浮动/分段利率，并自动生成月供、利息、本金、剩余本金等可视化图表。</p>
+      </div>
+      <div class="hero-note">
+        <strong>计算规则</strong>
+        <span>采用等额本息公式。若设置浮动利率，网页会在利率变更月份，按“剩余本金 + 剩余期限 + 新利率”重新计算之后的月供。</span>
+      </div>
+    </section>
+  </header>
+
+  <main>
+    <section class="layout">
+      <aside class="panel controls">
+        <h2>贷款参数</h2>
+        <div class="hint">金额单位默认是“万元”；利率输入年化百分比，例如 3.1 表示 3.1%。</div>
+        <div class="form">
+          <div class="grid2">
+            <div>
+              <label for="amountWan">贷款金额（万元）</label>
+              <input id="amountWan" type="number" step="1" min="0" value="200">
+            </div>
+            <div>
+              <label for="years">贷款期限（年）</label>
+              <input id="years" type="number" step="1" min="1" max="40" value="30">
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div>
+              <label for="baseRate">默认年利率（%）</label>
+              <input id="baseRate" type="number" step="0.01" min="0" value="3.10">
+            </div>
+            <div>
+              <label for="startDate">首期日期</label>
+              <input id="startDate" type="month" value="">
+            </div>
+          </div>
+
+          <div>
+            <label>浮动/分段利率设置</label>
+            <table class="rate-table" aria-label="浮动利率设置表">
+              <thead>
+                <tr>
+                  <th style="width:45%">从第几个月起</th>
+                  <th style="width:45%">年利率（%）</th>
+                  <th style="width:10%"></th>
+                </tr>
+              </thead>
+              <tbody id="rateBody"></tbody>
+            </table>
+          </div>
+
+          <div class="btns">
+            <button class="secondary" id="addRate">添加利率节点</button>
+            <button class="ghost" id="resetRates">重置利率</button>
+            <button class="primary" id="calcBtn">立即计算</button>
+            <button class="success" id="copyLink">复制参数链接</button>
+          </div>
+
+          <div class="notice">
+            提示：第 1 个月的利率必须存在。比如第 1 个月 3.10%，第 61 个月 3.60%，表示前 60 个月按 3.10%，第 61 个月开始按 3.60% 重新计算月供。
+          </div>
+        </div>
+      </aside>
+
+      <section class="results">
+        <div class="cards">
+          <div class="metric">
+            <span>首月月供</span>
+            <strong id="firstPayment">-</strong>
+            <small>第一期应还金额</small>
+          </div>
+          <div class="metric">
+            <span>平均月供</span>
+            <strong id="avgPayment">-</strong>
+            <small>浮动利率时用于参考</small>
+          </div>
+          <div class="metric">
+            <span>总利息</span>
+            <strong id="totalInterest">-</strong>
+            <small>整个期限累计利息</small>
+          </div>
+          <div class="metric">
+            <span>总还款</span>
+            <strong id="totalPaid">-</strong>
+            <small>本金 + 利息</small>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="panel chart-card">
+            <h3>剩余本金趋势</h3>
+            <p>观察贷款余额如何逐月下降。</p>
+            <svg id="balanceChart" role="img" aria-label="剩余本金趋势图"></svg>
+            <div class="legend"><span><i class="dot" style="background:#2f6fed"></i>剩余本金</span></div>
+          </div>
+
+          <div class="panel chart-card">
+            <h3>月供变化</h3>
+            <p>浮动利率调整后，月供会出现阶梯式变化。</p>
+            <svg id="paymentChart" role="img" aria-label="月供变化图"></svg>
+            <div class="legend"><span><i class="dot" style="background:#16a085"></i>月供</span></div>
+          </div>
+
+          <div class="panel chart-card">
+            <h3>每年本金/利息构成</h3>
+            <p>对比每年还款中本金和利息的比例。</p>
+            <svg id="yearlyChart" role="img" aria-label="每年本金利息构成图"></svg>
+            <div class="legend">
+              <span><i class="dot" style="background:#2f6fed"></i>本金</span>
+              <span><i class="dot" style="background:#f59e0b"></i>利息</span>
+            </div>
+          </div>
+
+          <div class="panel chart-card">
+            <h3>总还款构成</h3>
+            <p>总还款中，本金和利息分别占多少。</p>
+            <svg id="donutChart" role="img" aria-label="总还款构成图"></svg>
+            <div class="legend">
+              <span><i class="dot" style="background:#2f6fed"></i>贷款本金</span>
+              <span><i class="dot" style="background:#f59e0b"></i>总利息</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="table-actions">
+            <h3>每月还款明细</h3>
+            <div>
+              <button class="ghost" id="downloadCsv">导出 CSV</button>
+              <button class="ghost" onclick="window.print()">打印/保存 PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="detail">
+              <thead>
+                <tr>
+                  <th>期数</th>
+                  <th>日期</th>
+                  <th>年利率</th>
+                  <th>月供</th>
+                  <th>本金</th>
+                  <th>利息</th>
+                  <th>剩余本金</th>
+                </tr>
+              </thead>
+              <tbody id="detailBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <div class="footer">本工具仅供测算参考，实际月供以贷款合同、银行规则、还款日和计息口径为准。</div>
+  </main>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { schedule: [] };
+
+    function formatMoney(n, digits = 2) {
+      if (!Number.isFinite(n)) return '-';
+      return new Intl.NumberFormat('zh-CN', {
+        style: 'currency',
+        currency: 'CNY',
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      }).format(n);
+    }
+
+    function formatWan(n) {
+      if (!Number.isFinite(n)) return '-';
+      if (Math.abs(n) >= 10000) return (n / 10000).toFixed(2) + ' 万元';
+      return formatMoney(n);
+    }
+
+    function monthlyPayment(principal, annualRate, months) {
+      if (months <= 0) return 0;
+      const r = annualRate / 100 / 12;
+      if (Math.abs(r) < 1e-12) return principal / months;
+      const pow = Math.pow(1 + r, months);
+      return principal * r * pow / (pow - 1);
+    }
+
+    function addMonths(ym, offset) {
+      const [y, m] = ym.split('-').map(Number);
+      const date = new Date(y, m - 1 + offset, 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function addRateRow(month = '', rate = '') {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input class="rate-month" type="number" min="1" step="1" value="${month}"></td>
+        <td><input class="rate-value" type="number" min="0" step="0.01" value="${rate}"></td>
+        <td><button title="删除" type="button">×</button></td>
+      `;
+      tr.querySelector('button').addEventListener('click', () => {
+        tr.remove();
+        calculateAndRender();
+      });
+      tr.querySelectorAll('input').forEach(input => input.addEventListener('input', debounce(calculateAndRender, 250)));
+      $('rateBody').appendChild(tr);
+    }
+
+    function resetRateRows() {
+      $('rateBody').innerHTML = '';
+      addRateRow(1, $('baseRate').value || 3.1);
+    }
+
+    function readRateSegments(totalMonths) {
+      const months = [...document.querySelectorAll('.rate-month')].map(x => parseInt(x.value, 10));
+      const rates = [...document.querySelectorAll('.rate-value')].map(x => parseFloat(x.value));
+      let segments = [];
+      for (let i = 0; i < months.length; i++) {
+        if (Number.isFinite(months[i]) && months[i] >= 1 && months[i] <= totalMonths && Number.isFinite(rates[i]) && rates[i] >= 0) {
+          segments.push({ month: months[i], rate: rates[i] });
+        }
+      }
+      const baseRate = parseFloat($('baseRate').value) || 0;
+      if (!segments.some(s => s.month === 1)) {
+        segments.push({ month: 1, rate: baseRate });
+      }
+      const byMonth = new Map();
+      segments.forEach(s => byMonth.set(s.month, s.rate));
+      segments = [...byMonth.entries()].map(([month, rate]) => ({ month, rate })).sort((a, b) => a.month - b.month);
+      return segments;
+    }
+
+    function buildSchedule() {
+      const amount = (parseFloat($('amountWan').value) || 0) * 10000;
+      const years = parseInt($('years').value, 10) || 0;
+      const totalMonths = years * 12;
+      const start = $('startDate').value || new Date().toISOString().slice(0, 7);
+
+      if (amount <= 0 || totalMonths <= 0) return [];
+
+      const segments = readRateSegments(totalMonths);
+      const rateByMonth = new Map(segments.map(s => [s.month, s.rate]));
+      let currentRate = segments[0].rate;
+      let balance = amount;
+      let payment = monthlyPayment(balance, currentRate, totalMonths);
+      const schedule = [];
+
+      for (let m = 1; m <= totalMonths; m++) {
+        if (rateByMonth.has(m)) {
+          currentRate = rateByMonth.get(m);
+          payment = monthlyPayment(balance, currentRate, totalMonths - m + 1);
+        }
+        const monthlyRate = currentRate / 100 / 12;
+        let interest = balance * monthlyRate;
+        let principal = payment - interest;
+        let actualPayment = payment;
+
+        if (m === totalMonths || principal > balance) {
+          principal = balance;
+          actualPayment = principal + interest;
+        }
+
+        balance = Math.max(0, balance - principal);
+
+        schedule.push({
+          month: m,
+          date: addMonths(start, m - 1),
+          annualRate: currentRate,
+          payment: actualPayment,
+          principal,
+          interest,
+          balance
+        });
+      }
+      return schedule;
+    }
+
+    function calculateAndRender() {
+      state.schedule = buildSchedule();
+      renderSummary(state.schedule);
+      renderTable(state.schedule);
+      drawAllCharts(state.schedule);
+      saveParamsToUrl(false);
+    }
+
+    function renderSummary(schedule) {
+      if (!schedule.length) return;
+      const amount = (parseFloat($('amountWan').value) || 0) * 10000;
+      const totalPaid = schedule.reduce((sum, r) => sum + r.payment, 0);
+      const totalInterest = schedule.reduce((sum, r) => sum + r.interest, 0);
+      const avgPayment = totalPaid / schedule.length;
+
+      $('firstPayment').textContent = formatMoney(schedule[0].payment);
+      $('avgPayment').textContent = formatMoney(avgPayment);
+      $('totalInterest').textContent = formatWan(totalInterest);
+      $('totalPaid').textContent = formatWan(totalPaid);
+      drawDonut($('donutChart'), amount, totalInterest);
+    }
+
+    function renderTable(schedule) {
+      const body = $('detailBody');
+      body.innerHTML = schedule.map(r => `
+        <tr>
+          <td>第 ${r.month} 期</td>
+          <td>${r.date}</td>
+          <td>${r.annualRate.toFixed(2)}%</td>
+          <td>${formatMoney(r.payment)}</td>
+          <td>${formatMoney(r.principal)}</td>
+          <td>${formatMoney(r.interest)}</td>
+          <td>${formatMoney(r.balance)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function yearlyData(schedule) {
+      const result = [];
+      for (let i = 0; i < schedule.length; i += 12) {
+        const part = schedule.slice(i, i + 12);
+        result.push({
+          label: `第${Math.floor(i / 12) + 1}年`,
+          principal: part.reduce((s, r) => s + r.principal, 0),
+          interest: part.reduce((s, r) => s + r.interest, 0)
+        });
+      }
+      return result;
+    }
+
+    function drawAllCharts(schedule) {
+      if (!schedule.length) return;
+      drawLine($('balanceChart'), schedule, 'balance', '#2f6fed', value => formatWan(value));
+      drawLine($('paymentChart'), schedule, 'payment', '#16a085', value => formatMoney(value));
+      drawStackedBars($('yearlyChart'), yearlyData(schedule));
+    }
+
+    function makeSvg(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function clearSvg(svg) {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      svg.setAttribute('viewBox', '0 0 720 300');
+    }
+
+    function drawAxes(svg, pad, w, h, maxY, minY = 0, yFormatter = v => v.toFixed(0)) {
+      const grid = makeSvg('g', { stroke: '#e8edf6', 'stroke-width': 1 });
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (h * i / 4);
+        grid.appendChild(makeSvg('line', { x1: pad.l, x2: pad.l + w, y1: y, y2: y }));
+        const value = maxY - (maxY - minY) * i / 4;
+        const text = makeSvg('text', { x: pad.l - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#667085' });
+        text.textContent = yFormatter(value);
+        svg.appendChild(text);
+      }
+      svg.appendChild(grid);
+      svg.appendChild(makeSvg('line', { x1: pad.l, x2: pad.l, y1: pad.t, y2: pad.t + h, stroke: '#ccd3e1' }));
+      svg.appendChild(makeSvg('line', { x1: pad.l, x2: pad.l + w, y1: pad.t + h, y2: pad.t + h, stroke: '#ccd3e1' }));
+    }
+
+    function drawLine(svg, rows, key, color, formatter) {
+      clearSvg(svg);
+      const pad = { l: 82, r: 22, t: 18, b: 36 };
+      const W = 720, H = 300, w = W - pad.l - pad.r, h = H - pad.t - pad.b;
+      const values = rows.map(r => r[key]);
+      const maxY = Math.max(...values) * 1.05;
+      const minY = 0;
+
+      drawAxes(svg, pad, w, h, maxY, minY, v => formatWan(v).replace('￥', ''));
+
+      const n = rows.length;
+      const x = i => pad.l + (n === 1 ? 0 : i * w / (n - 1));
+      const y = v => pad.t + h - ((v - minY) / (maxY - minY || 1)) * h;
+      const d = rows.map((r, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(2)} ${y(r[key]).toFixed(2)}`).join(' ');
+
+      svg.appendChild(makeSvg('path', { d, fill: 'none', stroke: color, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+
+      const areaD = `${d} L ${x(n - 1).toFixed(2)} ${pad.t + h} L ${x(0).toFixed(2)} ${pad.t + h} Z`;
+      svg.insertBefore(makeSvg('path', { d: areaD, fill: color, opacity: .10 }), svg.firstChild);
+
+      const tickCount = Math.min(6, n);
+      for (let i = 0; i < tickCount; i++) {
+        const idx = Math.round(i * (n - 1) / (tickCount - 1 || 1));
+        const text = makeSvg('text', { x: x(idx), y: pad.t + h + 24, 'text-anchor': 'middle', 'font-size': 11, fill: '#667085' });
+        text.textContent = rows[idx].date;
+        svg.appendChild(text);
+      }
+
+      addHoverPoints(svg, rows, key, x, y, color, formatter);
+    }
+
+    function addHoverPoints(svg, rows, key, x, y, color, formatter) {
+      const g = makeSvg('g');
+      rows.forEach((r, i) => {
+        if (rows.length > 80 && i % Math.ceil(rows.length / 80) !== 0 && i !== rows.length - 1) return;
+        const c = makeSvg('circle', {
+          cx: x(i), cy: y(r[key]), r: 5,
+          fill: color, opacity: 0,
+          'data-tip': `第 ${r.month} 期｜${r.date}<br>${key === 'balance' ? '剩余本金' : '月供'}：${formatter(r[key])}<br>年利率：${r.annualRate.toFixed(2)}%`
+        });
+        c.addEventListener('mouseenter', showTip);
+        c.addEventListener('mousemove', moveTip);
+        c.addEventListener('mouseleave', hideTip);
+        g.appendChild(c);
+      });
+      svg.appendChild(g);
+    }
+
+    function drawStackedBars(svg, rows) {
+      clearSvg(svg);
+      const pad = { l: 82, r: 20, t: 18, b: 48 };
+      const W = 720, H = 300, w = W - pad.l - pad.r, h = H - pad.t - pad.b;
+      const maxY = Math.max(...rows.map(r => r.principal + r.interest)) * 1.1;
+
+      drawAxes(svg, pad, w, h, maxY, 0, v => formatWan(v).replace('￥', ''));
+
+      const gap = 6;
+      const barW = Math.max(5, (w - gap * (rows.length - 1)) / rows.length);
+
+      rows.forEach((r, i) => {
+        const total = r.principal + r.interest;
+        const x = pad.l + i * (barW + gap);
+        const principalH = h * r.principal / maxY;
+        const interestH = h * r.interest / maxY;
+        const yPrincipal = pad.t + h - principalH;
+        const yInterest = yPrincipal - interestH;
+
+        const interestRect = makeSvg('rect', { x, y: yInterest, width: barW, height: interestH, rx: 3, fill: '#f59e0b' });
+        const principalRect = makeSvg('rect', { x, y: yPrincipal, width: barW, height: principalH, rx: 3, fill: '#2f6fed' });
+        const tip = `${r.label}<br>本金：${formatMoney(r.principal)}<br>利息：${formatMoney(r.interest)}<br>合计：${formatMoney(total)}`;
+        interestRect.setAttribute('data-tip', tip);
+        principalRect.setAttribute('data-tip', tip);
+        [interestRect, principalRect].forEach(el => {
+          el.addEventListener('mouseenter', showTip);
+          el.addEventListener('mousemove', moveTip);
+          el.addEventListener('mouseleave', hideTip);
+        });
+        svg.appendChild(interestRect);
+        svg.appendChild(principalRect);
+
+        if (rows.length <= 15 || i % Math.ceil(rows.length / 10) === 0) {
+          const text = makeSvg('text', {
+            x: x + barW / 2, y: pad.t + h + 22,
+            'text-anchor': 'middle', 'font-size': 11, fill: '#667085',
+            transform: rows.length > 16 ? `rotate(-35 ${x + barW / 2} ${pad.t + h + 22})` : ''
+          });
+          text.textContent = r.label;
+          svg.appendChild(text);
+        }
+      });
+    }
+
+    function polarToCartesian(cx, cy, r, angleInDegrees) {
+      const angle = (angleInDegrees - 90) * Math.PI / 180;
+      return { x: cx + (r * Math.cos(angle)), y: cy + (r * Math.sin(angle)) };
+    }
+
+    function describeArc(cx, cy, r, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, r, endAngle);
+      const end = polarToCartesian(cx, cy, r, startAngle);
+      const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+      return ['M', start.x, start.y, 'A', r, r, 0, largeArcFlag, 0, end.x, end.y].join(' ');
+    }
+
+    function drawDonut(svg, principal, interest) {
+      clearSvg(svg);
+      const total = principal + interest;
+      const cx = 360, cy = 145, r = 88;
+      const principalAngle = total > 0 ? principal / total * 360 : 0;
+      const interestAngle = 360 - principalAngle;
+
+      const base = makeSvg('circle', { cx, cy, r, fill: 'none', stroke: '#edf0f6', 'stroke-width': 34 });
+      svg.appendChild(base);
+
+      const p = makeSvg('path', {
+        d: describeArc(cx, cy, r, 0, principalAngle),
+        fill: 'none', stroke: '#2f6fed', 'stroke-width': 34, 'stroke-linecap': 'round'
+      });
+      const it = makeSvg('path', {
+        d: describeArc(cx, cy, r, principalAngle, principalAngle + interestAngle),
+        fill: 'none', stroke: '#f59e0b', 'stroke-width': 34, 'stroke-linecap': 'round'
+      });
+      svg.appendChild(p);
+      svg.appendChild(it);
+
+      const label1 = makeSvg('text', { x: cx, y: cy - 6, 'text-anchor': 'middle', 'font-size': 15, fill: '#172033', 'font-weight': 800 });
+      label1.textContent = '总还款';
+      const label2 = makeSvg('text', { x: cx, y: cy + 20, 'text-anchor': 'middle', 'font-size': 13, fill: '#667085' });
+      label2.textContent = formatWan(total);
+      svg.appendChild(label1);
+      svg.appendChild(label2);
+
+      const pPct = total ? (principal / total * 100).toFixed(1) : '0.0';
+      const iPct = total ? (interest / total * 100).toFixed(1) : '0.0';
+
+      const left = makeSvg('text', { x: 88, y: 120, 'font-size': 14, fill: '#172033', 'font-weight': 800 });
+      left.textContent = `本金 ${pPct}%`;
+      const left2 = makeSvg('text', { x: 88, y: 145, 'font-size': 13, fill: '#667085' });
+      left2.textContent = formatWan(principal);
+
+      const right = makeSvg('text', { x: 515, y: 120, 'font-size': 14, fill: '#172033', 'font-weight': 800 });
+      right.textContent = `利息 ${iPct}%`;
+      const right2 = makeSvg('text', { x: 515, y: 145, 'font-size': 13, fill: '#667085' });
+      right2.textContent = formatWan(interest);
+
+      svg.appendChild(left);
+      svg.appendChild(left2);
+      svg.appendChild(right);
+      svg.appendChild(right2);
+    }
+
+    function showTip(e) {
+      const tip = $('tooltip');
+      tip.innerHTML = e.target.getAttribute('data-tip');
+      tip.style.display = 'block';
+      moveTip(e);
+    }
+
+    function moveTip(e) {
+      const tip = $('tooltip');
+      tip.style.left = (e.clientX + 14) + 'px';
+      tip.style.top = (e.clientY + 14) + 'px';
+    }
+
+    function hideTip() {
+      $('tooltip').style.display = 'none';
+    }
+
+    function downloadCsv() {
+      if (!state.schedule.length) return;
+      const header = ['期数','日期','年利率','月供','本金','利息','剩余本金'];
+      const rows = state.schedule.map(r => [
+        r.month, r.date, r.annualRate.toFixed(4), r.payment.toFixed(2), r.principal.toFixed(2), r.interest.toFixed(2), r.balance.toFixed(2)
+      ]);
+      const csv = [header, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '房贷等额本息明细.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function saveParamsToUrl(copy = false) {
+      const params = new URLSearchParams();
+      params.set('amountWan', $('amountWan').value);
+      params.set('years', $('years').value);
+      params.set('baseRate', $('baseRate').value);
+      params.set('startDate', $('startDate').value);
+
+      const segments = [...document.querySelectorAll('#rateBody tr')].map(tr => {
+        const m = tr.querySelector('.rate-month').value;
+        const r = tr.querySelector('.rate-value').value;
+        return `${m}:${r}`;
+      }).join(',');
+      params.set('rates', segments);
+      const url = `${location.origin}${location.pathname}?${params.toString()}`;
+
+      try {
+        history.replaceState(null, '', `?${params.toString()}`);
+      } catch (e) {}
+
+      if (copy) {
+        navigator.clipboard?.writeText(url).then(() => {
+          alert('已复制当前参数链接。');
+        }).catch(() => {
+          prompt('复制这个链接：', url);
+        });
+      }
+    }
+
+    function loadParamsFromUrl() {
+      const p = new URLSearchParams(location.search);
+      if (p.has('amountWan')) $('amountWan').value = p.get('amountWan');
+      if (p.has('years')) $('years').value = p.get('years');
+      if (p.has('baseRate')) $('baseRate').value = p.get('baseRate');
+      if (p.has('startDate')) $('startDate').value = p.get('startDate');
+
+      $('rateBody').innerHTML = '';
+      if (p.has('rates')) {
+        const parts = p.get('rates').split(',').filter(Boolean);
+        parts.forEach(part => {
+          const [m, r] = part.split(':');
+          addRateRow(m, r);
+        });
+      }
+      if (!$('rateBody').children.length) resetRateRows();
+    }
+
+    function debounce(fn, delay) {
+      let timer;
+      return function(...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
+      };
+    }
+
+    function init() {
+      const now = new Date();
+      $('startDate').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      loadParamsFromUrl();
+
+      $('addRate').addEventListener('click', () => {
+        const totalMonths = (parseInt($('years').value, 10) || 30) * 12;
+        const existing = [...document.querySelectorAll('.rate-month')].map(i => parseInt(i.value, 10)).filter(Number.isFinite);
+        const nextMonth = existing.length ? Math.min(totalMonths, Math.max(...existing) + 12) : 1;
+        addRateRow(nextMonth, $('baseRate').value || 3.1);
+        calculateAndRender();
+      });
+
+      $('resetRates').addEventListener('click', () => {
+        resetRateRows();
+        calculateAndRender();
+      });
+
+      $('calcBtn').addEventListener('click', calculateAndRender);
+      $('downloadCsv').addEventListener('click', downloadCsv);
+      $('copyLink').addEventListener('click', () => saveParamsToUrl(true));
+
+      ['amountWan', 'years', 'baseRate', 'startDate'].forEach(id => {
+        $(id).addEventListener('input', debounce(() => {
+          const firstRate = document.querySelector('.rate-value');
+          const firstMonth = document.querySelector('.rate-month');
+          if (id === 'baseRate' && firstMonth && parseInt(firstMonth.value, 10) === 1) firstRate.value = $(id).value;
+          calculateAndRender();
+        }, 250));
+      });
+
+      calculateAndRender();
+    }
+
+    init();
+  </script>
+</body>
+</html>
